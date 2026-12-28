@@ -1,0 +1,324 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-vazirmatn), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-glass: var(--glass);
+  --color-glass-strong: var(--glass-strong);
+  --color-glass-border: var(--glass-border);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-brand-soft: var(--brand-soft);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+
+  --animate-float-slow: float-slow 7s ease-in-out infinite;
+  --animate-float-slower: float-slow 9s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   Kinetic Glass Layer - light theme
+   Soft mint glass on a bright, airy canvas.
+   --------------------------------------------------------------------------- */
+:root {
+  --radius: 0.875rem;
+
+  --background: #e9f4f1;
+  --foreground: #0d2330;
+
+  --card: rgb(255 255 255 / 0.62);
+  --card-foreground: #0d2330;
+  --popover: #f6fbfa;
+  --popover-foreground: #0d2330;
+
+  --primary: #1f9f88;
+  --primary-foreground: #f2fffb;
+  --secondary: rgb(255 255 255 / 0.55);
+  --secondary-foreground: #0d2330;
+  --muted: rgb(13 35 48 / 0.06);
+  --muted-foreground: #4c6774;
+  --accent: rgb(31 159 136 / 0.12);
+  --accent-foreground: #0e6a5b;
+  --destructive: #d24c48;
+
+  --border: rgb(13 35 48 / 0.1);
+  --input: rgb(13 35 48 / 0.12);
+  --ring: #2bb59a;
+
+  --glass: rgb(255 255 255 / 0.42);
+  --glass-strong: rgb(255 255 255 / 0.74);
+  --glass-border: rgb(255 255 255 / 0.8);
+  --brand: #25b39b;
+  --brand-deep: #127a69;
+  --brand-soft: rgb(37 179 155 / 0.16);
+
+  --chart-1: #25b39b;
+  --chart-2: #1d7f9c;
+  --chart-3: #7fd3c2;
+  --chart-4: #0d2330;
+  --chart-5: #9db8c2;
+
+  --sidebar: rgb(255 255 255 / 0.6);
+  --sidebar-foreground: #0d2330;
+  --sidebar-primary: #1f9f88;
+  --sidebar-primary-foreground: #f2fffb;
+  --sidebar-accent: rgb(31 159 136 / 0.12);
+  --sidebar-accent-foreground: #0e6a5b;
+  --sidebar-border: rgb(255 255 255 / 0.8);
+  --sidebar-ring: #2bb59a;
+
+  /* Layered light field behind the glass panel */
+  --kinetic-bg:
+    radial-gradient(60% 70% at 8% 12%, rgb(120 226 203 / 0.6) 0%, transparent 60%),
+    radial-gradient(50% 60% at 88% 4%, rgb(168 208 236 / 0.6) 0%, transparent 62%),
+    radial-gradient(55% 60% at 78% 96%, rgb(255 255 255 / 0.9) 0%, transparent 65%),
+    radial-gradient(45% 50% at 30% 88%, rgb(140 222 205 / 0.45) 0%, transparent 70%),
+    linear-gradient(180deg, #eef7f5 0%, #e2f0ee 100%);
+  --panel-sheen: linear-gradient(135deg, rgb(255 255 255 / 0.5) 0%, rgb(255 255 255 / 0.12) 42%, transparent 70%);
+  --panel-shadow:
+    0 32px 80px -28px rgb(16 94 88 / 0.35),
+    0 2px 0 0 rgb(255 255 255 / 0.7) inset;
+}
+
+/* ---------------------------------------------------------------------------
+   Kinetic Glass Layer - dark theme
+   Deep teal-navy glass lit by a moving mint aurora.
+   --------------------------------------------------------------------------- */
+.dark {
+  --background: #071a26;
+  --foreground: #e9f7f5;
+
+  --card: rgb(255 255 255 / 0.06);
+  --card-foreground: #e9f7f5;
+  --popover: #0b2434;
+  --popover-foreground: #e9f7f5;
+
+  --primary: #35d2b5;
+  --primary-foreground: #04231f;
+  --secondary: rgb(255 255 255 / 0.08);
+  --secondary-foreground: #e9f7f5;
+  --muted: rgb(255 255 255 / 0.07);
+  --muted-foreground: #9fbac4;
+  --accent: rgb(53 210 181 / 0.16);
+  --accent-foreground: #7ff0dc;
+  --destructive: #f0716c;
+
+  --border: rgb(255 255 255 / 0.12);
+  --input: rgb(255 255 255 / 0.16);
+  --ring: #4fe0c4;
+
+  --glass: rgb(255 255 255 / 0.06);
+  --glass-strong: rgb(9 32 46 / 0.6);
+  --glass-border: rgb(255 255 255 / 0.16);
+  --brand: #3ad9bd;
+  --brand-deep: #0f8f80;
+  --brand-soft: rgb(58 217 189 / 0.18);
+
+  --chart-1: #3ad9bd;
+  --chart-2: #5fb4e6;
+  --chart-3: #1e6f7d;
+  --chart-4: #e9f7f5;
+  --chart-5: #6d8f9d;
+
+  --sidebar: rgb(9 32 46 / 0.7);
+  --sidebar-foreground: #e9f7f5;
+  --sidebar-primary: #35d2b5;
+  --sidebar-primary-foreground: #04231f;
+  --sidebar-accent: rgb(53 210 181 / 0.16);
+  --sidebar-accent-foreground: #7ff0dc;
+  --sidebar-border: rgb(255 255 255 / 0.14);
+  --sidebar-ring: #4fe0c4;
+
+  --kinetic-bg:
+    radial-gradient(55% 75% at 6% 18%, rgb(36 186 164 / 0.62) 0%, transparent 62%),
+    radial-gradient(50% 65% at 92% 8%, rgb(34 98 132 / 0.75) 0%, transparent 65%),
+    radial-gradient(60% 70% at 70% 104%, rgb(22 122 116 / 0.55) 0%, transparent 68%),
+    radial-gradient(40% 55% at 42% 60%, rgb(18 78 108 / 0.6) 0%, transparent 72%),
+    linear-gradient(160deg, #0a2537 0%, #071a26 55%, #06161f 100%);
+  --panel-sheen: linear-gradient(140deg, rgb(255 255 255 / 0.14) 0%, rgb(255 255 255 / 0.03) 38%, transparent 62%);
+  --panel-shadow:
+    0 40px 110px -30px rgb(0 12 20 / 0.85),
+    0 1px 0 0 rgb(255 255 255 / 0.14) inset;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply font-sans antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: var(--brand-soft);
+    color: var(--foreground);
+  }
+}
+
+@layer components {
+  /* Page-wide kinetic light field */
+  .kinetic-stage {
+    background: var(--kinetic-bg);
+    background-attachment: fixed;
+  }
+
+  /* The big glass "window" that frames the hero */
+  .glass-panel {
+    background: linear-gradient(180deg, var(--glass-strong) 0%, var(--glass) 100%);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--panel-shadow);
+    backdrop-filter: blur(28px) saturate(140%);
+    -webkit-backdrop-filter: blur(28px) saturate(140%);
+  }
+
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--panel-sheen);
+    pointer-events: none;
+  }
+
+  /* Small frosted pills, chips and floating tags */
+  .glass-chip {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(16px) saturate(130%);
+    -webkit-backdrop-filter: blur(16px) saturate(130%);
+    box-shadow: 0 10px 30px -14px rgb(6 44 52 / 0.45);
+  }
+
+  /* Solid-ish glass card used inside the editor mockup */
+  .glass-card {
+    background: var(--glass-strong);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(22px) saturate(140%);
+    -webkit-backdrop-filter: blur(22px) saturate(140%);
+    box-shadow: 0 26px 60px -24px rgb(6 44 52 / 0.55);
+  }
+
+  /* Faint blueprint grid used behind the editor mockup */
+  .blueprint-grid {
+    background-image:
+      linear-gradient(to right, color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px),
+      linear-gradient(to bottom, color-mix(in srgb, var(--foreground) 7%, transparent) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(70% 65% at 50% 50%, black 30%, transparent 100%);
+  }
+
+  /* Primary brand CTA: mint gradient glass */
+  .brand-cta {
+    background: linear-gradient(135deg, #43d6b9 0%, #1f9f88 55%, #157f70 100%);
+    color: #f4fffc;
+    border: 1px solid rgb(255 255 255 / 0.28);
+    box-shadow:
+      0 14px 34px -12px rgb(31 159 136 / 0.7),
+      0 1px 0 0 rgb(255 255 255 / 0.35) inset;
+  }
+
+  .brand-cta:hover {
+    background: linear-gradient(135deg, #52e0c4 0%, #24ad95 55%, #178b7a 100%);
+  }
+
+  /* Secondary glass CTA */
+  .ghost-cta {
+    background: var(--glass);
+    border: 1px solid var(--glass-border);
+    color: var(--foreground);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  .ghost-cta:hover {
+    background: color-mix(in srgb, var(--glass-strong) 80%, var(--brand-soft));
+  }
+}
+
+@layer utilities {
+  .text-gradient-mint {
+    background: linear-gradient(120deg, #0d2330 0%, #0e6a5b 55%, #1f9f88 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .dark .text-gradient-mint {
+    background: linear-gradient(120deg, #ffffff 0%, #c9f7ee 50%, #5ce3ca 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+@keyframes float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
