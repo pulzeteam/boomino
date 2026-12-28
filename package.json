@@ -1,0 +1,56 @@
+{
+  "name": "boomino",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Boomino - multi-tenant SaaS platform for Iranian cafes (modular monolith)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "worker:dev": "tsx watch worker/src/index.ts",
+    "worker:start": "tsx worker/src/index.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:studio": "prisma studio"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@hookform/resolvers": "^7.0.37",
+    "@prisma/client": "^6.19.3",
+    "@tanstack/react-query": "^5.109.0",
+    "bullmq": "^6.9.3",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
+    "ioredis": "^6.2.0",
+    "lucide-react": "^1.96.0",
+    "next": "^16.5.3",
+    "next-themes": "^0.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
+    "server-only": "^0.0.1",
+    "shadcn": "^4.24.1",
+    "tsx": "^4.23.16",
+    "tw-animate-css": "^1.5.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "prisma": "^6.19.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

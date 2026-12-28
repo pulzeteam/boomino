@@ -1,0 +1,605 @@
+// Boomino - initial Prisma schema for MongoDB.
+// Tenant isolation: every tenant-owned model carries `cafeId` mapped to `cafe_id`.
+// All IDs and ID references are stored as MongoDB ObjectId.
+// Reserved fields hold structure only; no logic is attached to them yet.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserStatus {
+  ACTIVE
+  INVITED
+  SUSPENDED
+}
+
+enum CafeStatus {
+  DRAFT
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
+enum MembershipStatus {
+  INVITED
+  ACTIVE
+  SUSPENDED
+  REMOVED
+}
+
+enum MenuStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum SelectionType {
+  SINGLE
+  MULTIPLE
+}
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  DOCUMENT
+}
+
+enum RevisionEntityType {
+  MENU
+  CATEGORY
+  PRODUCT
+  CAFE_PALETTE
+  SLIDE
+  OTHER
+}
+
+enum PlanDuration {
+  ONE_MONTH
+  THREE_MONTHS
+  SIX_MONTHS
+  TWELVE_MONTHS
+}
+
+enum SubscriptionStatus {
+  PENDING
+  ACTIVE
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum AiImportStatus {
+  QUEUED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum MarketplaceReservedStatus {
+  DRAFT
+  RESERVED
+  ARCHIVED
+}
+
+// ---------------------------------------------------------------------------
+// Identity and tenancy
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  email        String     @unique
+  name         String?
+  phone        String?
+  passwordHash String?    @map("password_hash")
+  status       UserStatus @default(ACTIVE)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  ownedCafes  Cafe[]       @relation("CafeOwner")
+  memberships Membership[]
+  mediaAssets MediaAsset[] @relation("MediaUploader")
+  revisions   Revision[]   @relation("RevisionAuthor")
+
+  @@index([status])
+  @@map("users")
+}
+
+model Cafe {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  ownerId     String     @map("owner_id") @db.ObjectId
+  name        String
+  slug        String     @unique
+  description String?
+  status      CafeStatus @default(DRAFT)
+
+  // Reserved structure for future canvas / slide builder and Nano Banana 3.
+  canvasReserved      Json? @map("canvas_reserved")
+  slidesReserved      Json? @map("slides_reserved")
+  nanoBananaReserved  Json? @map("nano_banana_reserved")
+  marketplaceReserved Json? @map("marketplace_reserved")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  owner             User                @relation("CafeOwner", fields: [ownerId], references: [id])
+  roles             Role[]
+  palette           CafePalette?
+  memberships       Membership[]
+  menus             Menu[]
+  categories        Category[]
+  products          Product[]
+  modifierGroups    ModifierGroup[]
+  modifiers         Modifier[]
+  mediaAssets       MediaAsset[]
+  revisions         Revision[]
+  subscriptions     Subscription[]
+  payments          Payment[]
+  analyticsEvents   AnalyticsEvent[]
+  aiImportJobs      AiImportJob[]
+  marketplaceOrders MarketplaceOrder[]  @relation("CafeMarketplaceOrders")
+
+  @@index([ownerId])
+  @@index([status])
+  @@map("cafes")
+}
+
+model CafePalette {
+  id              String @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId          String @unique @map("cafe_id") @db.ObjectId
+  name            String @default("default")
+  primaryColor    String @map("primary_color")
+  secondaryColor  String @map("secondary_color")
+  accentColor     String @map("accent_color")
+  backgroundColor String @map("background_color")
+  surfaceColor    String @map("surface_color")
+  textColor       String @map("text_color")
+  mutedColor      String @map("muted_color")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe Cafe @relation(fields: [cafeId], references: [id])
+
+  @@map("cafe_palettes")
+}
+
+// ---------------------------------------------------------------------------
+// Roles, permissions and memberships
+// ---------------------------------------------------------------------------
+
+model Role {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  // Null cafeId means a system-wide role (templates such as OWNER, MANAGER, STAFF).
+  cafeId      String? @map("cafe_id") @db.ObjectId
+  name        String
+  slug        String
+  description String?
+  isSystem    Boolean @default(false) @map("is_system")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe             Cafe?            @relation(fields: [cafeId], references: [id])
+  rolePermissions  RolePermission[]
+  memberships      Membership[]
+
+  @@unique([cafeId, slug])
+  @@index([cafeId])
+  @@map("roles")
+}
+
+model Permission {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  code        String  @unique // e.g. "menu:read", "product:write"
+  resource    String
+  action      String
+  description String?
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  rolePermissions RolePermission[]
+
+  @@index([resource, action])
+  @@map("permissions")
+}
+
+model RolePermission {
+  id           String @id @default(auto()) @map("_id") @db.ObjectId
+  roleId       String @map("role_id") @db.ObjectId
+  permissionId String @map("permission_id") @db.ObjectId
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@unique([roleId, permissionId])
+  @@index([permissionId])
+  @@map("role_permissions")
+}
+
+model Membership {
+  id       String           @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId   String           @map("cafe_id") @db.ObjectId
+  userId   String           @map("user_id") @db.ObjectId
+  roleId   String           @map("role_id") @db.ObjectId
+  status   MembershipStatus @default(INVITED)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe Cafe @relation(fields: [cafeId], references: [id])
+  user User @relation(fields: [userId], references: [id])
+  role Role @relation(fields: [roleId], references: [id])
+
+  @@unique([cafeId, userId])
+  @@index([userId])
+  @@index([roleId])
+  @@index([cafeId, status])
+  @@map("memberships")
+}
+
+// ---------------------------------------------------------------------------
+// Menu domain
+// ---------------------------------------------------------------------------
+
+model Menu {
+  id          String     @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId      String     @map("cafe_id") @db.ObjectId
+  title       String
+  slug        String
+  description String?
+  status      MenuStatus @default(DRAFT)
+
+  // Reserved fields for the canvas / slide editor.
+  canvasReserved     Json? @map("canvas_reserved")
+  slidesReserved     Json? @map("slides_reserved")
+  nanoBananaReserved Json? @map("nano_banana_reserved")
+  publishedAt        DateTime? @map("published_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe       Cafe       @relation(fields: [cafeId], references: [id])
+  categories Category[]
+  products   Product[]
+
+  @@unique([cafeId, slug])
+  @@index([cafeId, status])
+  @@map("menus")
+}
+
+model Category {
+  id        String  @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId    String  @map("cafe_id") @db.ObjectId
+  menuId    String  @map("menu_id") @db.ObjectId
+  name      String
+  description String?
+  sortOrder Int     @default(0) @map("sort_order")
+  isActive  Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe     Cafe      @relation(fields: [cafeId], references: [id])
+  menu     Menu      @relation(fields: [menuId], references: [id])
+  products Product[]
+
+  @@index([cafeId, menuId])
+  @@map("categories")
+}
+
+model Product {
+  id          String  @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId      String  @map("cafe_id") @db.ObjectId
+  menuId      String  @map("menu_id") @db.ObjectId
+  categoryId  String? @map("category_id") @db.ObjectId
+  name        String
+  description String?
+  // Amounts are stored as integers in the smallest currency unit (IRR).
+  price       Int     @default(0)
+  currency    String  @default("IRR")
+  imageId     String? @map("image_id") @db.ObjectId
+  isAvailable Boolean @default(true) @map("is_available")
+  sortOrder   Int     @default(0) @map("sort_order")
+
+  // Reserved fields for Nano Banana 3 and canvas placement.
+  nanoBananaReserved Json? @map("nano_banana_reserved")
+  canvasReserved     Json? @map("canvas_reserved")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe     Cafe        @relation(fields: [cafeId], references: [id])
+  menu     Menu        @relation(fields: [menuId], references: [id])
+  category Category?   @relation(fields: [categoryId], references: [id])
+  image    MediaAsset? @relation("ProductImage", fields: [imageId], references: [id])
+
+  @@index([cafeId, menuId])
+  @@index([categoryId])
+  @@index([cafeId, isAvailable])
+  @@map("products")
+}
+
+model ModifierGroup {
+  id            String        @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId        String        @map("cafe_id") @db.ObjectId
+  name          String
+  selectionType SelectionType @default(SINGLE) @map("selection_type")
+  minSelect     Int           @default(0) @map("min_select")
+  maxSelect     Int           @default(1) @map("max_select")
+  sortOrder     Int           @default(0) @map("sort_order")
+  isActive      Boolean       @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe      Cafe       @relation(fields: [cafeId], references: [id])
+  modifiers Modifier[]
+
+  @@index([cafeId])
+  @@map("modifier_groups")
+}
+
+model Modifier {
+  id         String  @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId     String  @map("cafe_id") @db.ObjectId
+  groupId    String  @map("group_id") @db.ObjectId
+  name       String
+  priceDelta Int     @default(0) @map("price_delta")
+  isDefault  Boolean @default(false) @map("is_default")
+  isActive   Boolean @default(true) @map("is_active")
+  sortOrder  Int     @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe  Cafe          @relation(fields: [cafeId], references: [id])
+  group ModifierGroup @relation(fields: [groupId], references: [id])
+
+  @@index([cafeId, groupId])
+  @@map("modifiers")
+}
+
+// ---------------------------------------------------------------------------
+// Media and revisions
+// ---------------------------------------------------------------------------
+
+model MediaAsset {
+  id           String    @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId       String    @map("cafe_id") @db.ObjectId
+  uploadedById String?   @map("uploaded_by_id") @db.ObjectId
+  kind         MediaKind @default(IMAGE)
+  storageKey   String    @map("storage_key")
+  url          String
+  mimeType     String    @map("mime_type")
+  sizeBytes    Int       @default(0) @map("size_bytes")
+  width        Int?
+  height       Int?
+  alt          String?
+
+  // Reserved fields for Nano Banana 3 generated media.
+  nanoBananaReserved Json? @map("nano_banana_reserved")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe       Cafe   @relation(fields: [cafeId], references: [id])
+  uploadedBy User?  @relation("MediaUploader", fields: [uploadedById], references: [id])
+  products   Product[] @relation("ProductImage")
+
+  @@index([cafeId, kind])
+  @@map("media_assets")
+}
+
+model Revision {
+  id          String             @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId      String             @map("cafe_id") @db.ObjectId
+  entityType  RevisionEntityType @map("entity_type")
+  entityId    String             @map("entity_id") @db.ObjectId
+  snapshot    Json
+  note        String?
+  createdById String?            @map("created_by_id") @db.ObjectId
+  createdAt   DateTime           @default(now()) @map("created_at")
+
+  cafe      Cafe  @relation(fields: [cafeId], references: [id])
+  createdBy User? @relation("RevisionAuthor", fields: [createdById], references: [id])
+
+  @@index([cafeId, entityType, entityId])
+  @@map("revisions")
+}
+
+// ---------------------------------------------------------------------------
+// Subscriptions and payments (plans: 1, 3, 6 and 12 months)
+// ---------------------------------------------------------------------------
+
+model Plan {
+  id            String       @id @default(auto()) @map("_id") @db.ObjectId
+  code          String       @unique // e.g. "monthly-1", "quarterly-3"
+  name          String
+  duration      PlanDuration
+  durationMonths Int         @map("duration_months")
+  price         Int
+  currency      String       @default("IRR")
+  features      String[]
+  isActive      Boolean      @default(true) @map("is_active")
+  sortOrder     Int          @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+
+  @@index([isActive])
+  @@map("plans")
+}
+
+model Subscription {
+  id         String             @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId     String             @map("cafe_id") @db.ObjectId
+  planId     String             @map("plan_id") @db.ObjectId
+  status     SubscriptionStatus @default(PENDING)
+  startsAt   DateTime?          @map("starts_at")
+  endsAt     DateTime?          @map("ends_at")
+  autoRenew  Boolean            @default(false) @map("auto_renew")
+  cancelledAt DateTime?         @map("cancelled_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe     Cafe      @relation(fields: [cafeId], references: [id])
+  plan     Plan      @relation(fields: [planId], references: [id])
+  payments Payment[]
+
+  @@index([cafeId, status])
+  @@index([planId])
+  @@map("subscriptions")
+}
+
+model Payment {
+  id             String        @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId         String        @map("cafe_id") @db.ObjectId
+  subscriptionId String?       @map("subscription_id") @db.ObjectId
+  amount         Int
+  currency       String        @default("IRR")
+  gateway        String?
+  status         PaymentStatus @default(PENDING)
+  gatewayRefId   String?       @map("gateway_ref_id")
+  paidAt         DateTime?     @map("paid_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe         Cafe          @relation(fields: [cafeId], references: [id])
+  subscription Subscription? @relation(fields: [subscriptionId], references: [id])
+
+  @@index([cafeId, status])
+  @@index([subscriptionId])
+  @@index([gatewayRefId])
+  @@map("payments")
+}
+
+// ---------------------------------------------------------------------------
+// Analytics and AI import
+// ---------------------------------------------------------------------------
+
+model AnalyticsEvent {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId     String   @map("cafe_id") @db.ObjectId
+  type       String
+  payload    Json?
+  occurredAt DateTime @default(now()) @map("occurred_at")
+
+  cafe Cafe @relation(fields: [cafeId], references: [id])
+
+  @@index([cafeId, type, occurredAt])
+  @@map("analytics_events")
+}
+
+model AiImportJob {
+  id           String         @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId       String         @map("cafe_id") @db.ObjectId
+  createdById  String?        @map("created_by_id") @db.ObjectId
+  sourceType   String         @map("source_type") // e.g. "image", "pdf", "text"
+  status       AiImportStatus @default(QUEUED)
+  input        Json
+  output       Json?
+  errorMessage String?        @map("error_message")
+
+  // Reserved fields for Nano Banana 3.
+  nanoBananaReserved Json? @map("nano_banana_reserved")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe Cafe @relation(fields: [cafeId], references: [id])
+
+  @@index([cafeId, status])
+  @@map("ai_import_jobs")
+}
+
+// ---------------------------------------------------------------------------
+// Reserved structure: future B2B coffee bean marketplace
+// No business logic is attached to these models yet.
+// ---------------------------------------------------------------------------
+
+model MarketplaceSupplier {
+  id           String                    @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  slug         String                    @unique
+  contactPhone String?                   @map("contact_phone")
+  region       String?
+  isActive     Boolean                   @default(false) @map("is_active")
+  status       MarketplaceReservedStatus @default(DRAFT)
+  reserved     Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  lots   CoffeeLot[]
+  orders MarketplaceOrder[]
+
+  @@index([status])
+  @@map("marketplace_suppliers")
+}
+
+model CoffeeLot {
+  id          String                    @id @default(auto()) @map("_id") @db.ObjectId
+  supplierId  String                    @map("supplier_id") @db.ObjectId
+  title       String
+  origin      String?
+  roastLevel  String?                   @map("roast_level")
+  weightGrams Int?                      @map("weight_grams")
+  pricePerKg  Int?                      @map("price_per_kg")
+  currency    String                    @default("IRR")
+  isActive    Boolean                   @default(false) @map("is_active")
+  status      MarketplaceReservedStatus @default(DRAFT)
+  reserved    Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  supplier MarketplaceSupplier @relation(fields: [supplierId], references: [id])
+  orders   MarketplaceOrder[]
+
+  @@index([supplierId, isActive])
+  @@map("marketplace_coffee_lots")
+}
+
+model MarketplaceOrder {
+  id          String                    @id @default(auto()) @map("_id") @db.ObjectId
+  cafeId      String                    @map("cafe_id") @db.ObjectId
+  supplierId  String                    @map("supplier_id") @db.ObjectId
+  lotId       String                    @map("lot_id") @db.ObjectId
+  quantityKg  Float?                    @map("quantity_kg")
+  totalAmount Int?                      @map("total_amount")
+  currency    String                    @default("IRR")
+  status      MarketplaceReservedStatus @default(DRAFT)
+  reserved    Json?
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  cafe     Cafe                @relation("CafeMarketplaceOrders", fields: [cafeId], references: [id])
+  supplier MarketplaceSupplier @relation(fields: [supplierId], references: [id])
+  lot      CoffeeLot           @relation(fields: [lotId], references: [id])
+
+  @@index([cafeId, status])
+  @@index([supplierId])
+  @@index([lotId])
+  @@map("marketplace_orders")
+}
